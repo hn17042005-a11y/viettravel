@@ -1,0 +1,303 @@
+const { exec, run, db } = require('./db');
+const bcrypt = require('bcryptjs');
+
+const initDatabase = async () => {
+  console.log('--- Initializing Database Tables with Travel & Transport Dataset ---');
+
+  // Create tables
+  await exec(`
+    DROP TABLE IF EXISTS transport_bookings;
+    DROP TABLE IF EXISTS transports;
+    DROP TABLE IF EXISTS reviews;
+    DROP TABLE IF EXISTS bookings;
+    DROP TABLE IF EXISTS tours;
+    DROP TABLE IF EXISTS users;
+    DROP TABLE IF EXISTS settings;
+
+    CREATE TABLE users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      password_plain TEXT NOT NULL,
+      full_name TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'customer',
+      passport_number TEXT,
+      phone TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE tours (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      destination TEXT NOT NULL,
+      price INTEGER NOT NULL,
+      duration TEXT NOT NULL,
+      description TEXT,
+      image_url TEXT,
+      is_secret INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE bookings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      tour_id INTEGER NOT NULL,
+      booking_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+      status TEXT DEFAULT 'CONFIRMED',
+      credit_card TEXT,
+      notes TEXT,
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (tour_id) REFERENCES tours(id)
+    );
+
+    CREATE TABLE reviews (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tour_id INTEGER NOT NULL,
+      user_id INTEGER,
+      author_name TEXT NOT NULL,
+      rating INTEGER DEFAULT 5,
+      comment TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (tour_id) REFERENCES tours(id)
+    );
+
+    CREATE TABLE settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+
+    -- NEW: Bảng Vé Máy Bay & Phương Tiện Di Chuyển
+    CREATE TABLE transports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      type TEXT NOT NULL, -- 'FLIGHT' | 'TRAIN' | 'COACH'
+      operator TEXT NOT NULL, -- Hãng bay / Nhà xe / Đường sắt
+      code TEXT NOT NULL, -- Mã chuyến: VN-214, VJ-152, SE-1, PT-88
+      origin TEXT NOT NULL, -- Nơi đi
+      destination TEXT NOT NULL, -- Nơi đến
+      departure_time TEXT NOT NULL, -- Giờ đi
+      arrival_time TEXT NOT NULL, -- Giờ đến
+      duration TEXT NOT NULL, -- Thời lượng
+      price INTEGER NOT NULL, -- Giá vé (VNĐ)
+      available_seats INTEGER NOT NULL DEFAULT 40,
+      cabin_class TEXT DEFAULT 'Phổ thông', -- Phổ thông / Thương gia / Giường nằm / VIP
+      image_url TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    -- NEW: Bảng Đặt Vé Phương Tiện
+    CREATE TABLE transport_bookings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      transport_id INTEGER NOT NULL,
+      passenger_name TEXT NOT NULL,
+      passenger_id_card TEXT,
+      seat_number TEXT NOT NULL,
+      booking_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+      status TEXT DEFAULT 'CONFIRMED', -- 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
+      total_price INTEGER NOT NULL,
+      credit_card TEXT,
+      notes TEXT,
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (transport_id) REFERENCES transports(id)
+    );
+  `);
+
+  console.log('Tables created successfully.');
+
+  // Initialize security mode default to 'vulnerable'
+  await run(`INSERT INTO settings (key, value) VALUES ('security_mode', 'vulnerable');`);
+
+  // Hash passwords
+  const adminHash = await bcrypt.hash('admin123', 10);
+  const userHash = await bcrypt.hash('password123', 10);
+
+  // 1. Insert Users
+  const users = [
+    ['admin', adminHash, 'admin123', 'Quản Trị Viên Hệ Thống', 'admin', 'PASSPORT-ADMIN-01', '0988888888'],
+    ['nguyenvana', userHash, 'password123', 'Nguyễn Văn A', 'customer', 'B1234567', '0901234567'],
+    ['tranthib', userHash, 'password123', 'Trần Thị B', 'customer', 'C7654321', '0912345678'],
+    ['lethic', userHash, 'password123', 'Lê Thị Cúc', 'customer', 'D9988112', '0923456789'],
+    ['phamvand', userHash, 'password123', 'Phạm Văn Dũng', 'customer', 'E4455667', '0934567890'],
+    ['hoangthie', userHash, 'password123', 'Hoàng Thị Én', 'customer', 'F3322110', '0945678901'],
+    ['vuvang', userHash, 'password123', 'Vũ Văn Giang', 'customer', 'G7788990', '0956789012'],
+    ['dangthih', userHash, 'password123', 'Đặng Thị Hoa', 'customer', 'H1122334', '0967890123'],
+    ['buivani', userHash, 'password123', 'Bùi Văn Hùng', 'customer', 'I5566778', '0978901234'],
+    ['nguyenmank', userHash, 'password123', 'Nguyễn Mạnh Khôi', 'customer', 'K9900112', '0989012345'],
+    ['tranlanl', userHash, 'password123', 'Trần Lan Linh', 'customer', 'L3344556', '0990123456'],
+    ['dothim', userHash, 'password123', 'Đỗ Thị Mai', 'customer', 'M7788991', '0909876543'],
+    ['phanvant', userHash, 'password123', 'Phan Văn Tiến', 'customer', 'T1234987', '0918765432']
+  ];
+
+  for (const u of users) {
+    await run(
+      `INSERT INTO users (username, password_hash, password_plain, full_name, role, passport_number, phone)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      u
+    );
+  }
+  console.log(`Inserted ${users.length} users.`);
+
+  // 2. Insert Tours
+  const tours = [
+    ['Du lịch Đà Lạt 3N2Đ - Thành phố ngàn hoa', 'Đà Lạt', 2500000, '3 ngày 2 đêm', 'Khám phá thung lũng tình yêu, đỉnh Langbiang thơ mộng, thưởng thức cà phê view đồi thông.', 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=800&auto=format&fit=crop', 0],
+    ['Khám phá Vịnh Hạ Long 2N1Đ - Du thuyền 5 sao', 'Hạ Long', 3200000, '2 ngày 1 đêm', 'Trải nghiệm du thuyền vịnh Hạ Long sang trọng, chèo thuyền kayak qua hang động kỳ vĩ.', 'https://images.unsplash.com/photo-1528127269322-539801943592?w=800&auto=format&fit=crop', 0],
+    ['Tour Phú Quốc 4N3Đ - Thiên đường biển đảo', 'Phú Quốc', 4800000, '4 ngày 3 đêm', 'Tắm biển Bãi Sao ngắm hoàng hôn Sunset Sanato, cáp treo Hòn Thơm vượt biển dài nhất thế giới.', 'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?w=800&auto=format&fit=crop', 0],
+    ['Khám phá Đà Nẵng - Hội An - Bà Nà Hills 4N3Đ', 'Đà Nẵng', 3900000, '4 ngày 3 đêm', 'Check-in Cầu Vàng, du ngoạn phố cổ Hội An rực rỡ đèn lồng về đêm, thưởng thức ẩm thực miền Trung.', 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&auto=format&fit=crop', 0],
+    ['[NỘI BỘ - BẢO MẬT] Chuyến Nghỉ Dưỡng Lãnh Đạo Cao Cấp', 'Côn Đảo', 15000000, '5 ngày 4 đêm', 'Lịch trình nội bộ mật dành riêng cho ban giám đốc và đối tác VIP cấp cao. Không công khai ra ngoài.', 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop', 1],
+    ['Chinh phục Fansipan Sa Pa 3N2Đ - Mùa săn mây', 'Sa Pa', 2850000, '3 ngày 2 đêm', 'Chinh phục nóc nhà Đông Dương, thăm bản Cát Cát, trải nghiệm văn hóa Tây Bắc đặc sắc.', 'https://images.unsplash.com/photo-1570789210967-2cac24afeb00?w=800&auto=format&fit=crop', 0],
+    ['Di sản Cố đô Huế 3N2Đ - Lăng tẩm hoàng cung & Sông Hương', 'Huế', 2600000, '3 ngày 2 đêm', 'Tham quan Đại Nội Huế, chùa Thiên Mụ, nghe ca Huế trên sông Hương và thưởng thức ẩm thực cung đình.', 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=800&auto=format&fit=crop', 0],
+    ['Nha Trang Biển Xanh 4N3Đ - VinWonders & Lặn san hô', 'Nha Trang', 3600000, '4 ngày 3 đêm', 'Nghỉ dưỡng vịnh Nha Trang xinh đẹp, vui chơi thả ga tại VinWonders và lặn ngắm san hô Hòn Mun.', 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&auto=format&fit=crop', 0],
+    ['Tuyệt cảnh Quy Nhơn - Kỳ Co - Eo Gió 3N2Đ', 'Quy Nhơn', 3150000, '3 ngày 2 đêm', 'Check-in Maldives thu nhỏ Kỳ Co, con đường ven biển Eo Gió hùng vĩ và bãi tắm Hoàng Hậu.', 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop', 0],
+    ['Ninh Bình Di sản Tràng An - Hang Múa - Bái Đính 2N1Đ', 'Ninh Bình', 1950000, '2 ngày 1 đêm', 'Chèo thuyền xuôi dòng Tràng An kỳ vĩ, chinh phục đỉnh Hang Múa ngắm trọn vẹn Tam Cốc.', 'https://images.unsplash.com/photo-1528127269322-539801943592?w=800&auto=format&fit=crop', 0],
+    ['Hà Giang Mùa Hoa Tam Giác Mạch 3N2Đ - Mã Pí Lèng', 'Hà Giang', 2750000, '3 ngày 2 đêm', 'Vượt dốc Bắc Sum, ngắm dòng sông Nho Quế xanh ngọc bích từ hẻm Tu Sản, dạo bước phố cổ Đồng Văn.', 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&auto=format&fit=crop', 0],
+    ['Miền Tây Sông Nước Cần Thơ - Bến Tre 2N1Đ', 'Cần Thơ', 1800000, '2 ngày 1 đêm', 'Trải nghiệm chợ nổi Cái Răng tấp nập lúc rạng sáng, thưởng thức trái cây miệt vườn và đờn ca tài tử.', 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=800&auto=format&fit=crop', 0]
+  ];
+
+  for (const t of tours) {
+    await run(
+      `INSERT INTO tours (title, destination, price, duration, description, image_url, is_secret)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      t
+    );
+  }
+  console.log(`Inserted ${tours.length} tours.`);
+
+  // 3. Insert Bookings (Tours)
+  const bookings = [
+    [101, 2, 1, '2026-02-14 09:30:00', 'CONFIRMED', '4532-1234-5678-9012', 'Yêu cầu phòng khách sạn tầng cao view thung lũng.'],
+    [102, 3, 2, '2026-03-20 14:15:00', 'CONFIRMED', '5421-9876-5432-1098', 'Yêu cầu ăn chay trong các bữa chính trên du thuyền.']
+  ];
+
+  const statuses = ['CONFIRMED', 'CONFIRMED', 'CONFIRMED', 'COMPLETED', 'COMPLETED', 'CANCELLED', 'PENDING'];
+  const notesPool = [
+    'Đặt xe đưa đón sân bay tận nơi',
+    'Phòng đôi hướng biển tầng cao',
+    'Gia đình có trẻ em 5 tuổi, xin thêm giường phụ',
+    'Yêu cầu suất ăn chay không cay',
+    'Kỷ niệm ngày cưới, nhờ chuẩn bị hoa tươi',
+    'Thanh toán qua thẻ Visa doanh nghiệp',
+    null, null, null
+  ];
+
+  const monthlyCounts = [8, 10, 11, 15, 17, 19, 21, 16, 12, 14, 15];
+  let currentId = 103;
+
+  for (let m = 0; m < monthlyCounts.length; m++) {
+    const monthNum = String(m + 1).padStart(2, '0');
+    const count = monthlyCounts[m];
+
+    for (let i = 0; i < count; i++) {
+      const day = String(Math.floor(Math.random() * 27) + 1).padStart(2, '0');
+      const hour = String(Math.floor(Math.random() * 14) + 8).padStart(2, '0');
+      const minute = String(Math.floor(Math.random() * 59)).padStart(2, '0');
+      const dateStr = `2026-${monthNum}-${day} ${hour}:${minute}:00`;
+
+      const userId = Math.floor(Math.random() * 12) + 2;
+      const popularTours = [1, 2, 3, 3, 4, 4, 6, 8, 8, 9, 10, 11, 12];
+      const tourId = popularTours[Math.floor(Math.random() * popularTours.length)];
+      const status = statuses[Math.floor(Math.random() * statuses.length)];
+      const cardLast = String(1000 + Math.floor(Math.random() * 9000));
+      const creditCard = `4111-2222-3333-${cardLast}`;
+      const notes = notesPool[Math.floor(Math.random() * notesPool.length)];
+
+      bookings.push([currentId++, userId, tourId, dateStr, status, creditCard, notes]);
+    }
+  }
+
+  for (const b of bookings) {
+    await run(
+      `INSERT INTO bookings (id, user_id, tour_id, booking_date, status, credit_card, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      b
+    );
+  }
+  console.log(`Inserted ${bookings.length} tour bookings.`);
+
+  // 4. Insert Reviews
+  const reviews = [
+    [1, 2, 'Nguyễn Văn A', 5, 'Chuyến đi rất vui, hướng dẫn viên nhiệt tình, cảnh đẹp tuyệt vời!', '2026-02-18 10:00:00'],
+    [1, 3, 'Trần Thị B', 4, 'Khách sạn sạch sẽ, đồ ăn ngon, sẽ ủng hộ tiếp trong chuyến sau.', '2026-02-20 16:30:00'],
+    [3, 4, 'Lê Thị Cúc', 5, 'Phú Quốc tuyệt đẹp, hoàng hôn Sunset Sanato xuất sắc, cáp treo đi rất êm.', '2026-04-12 11:20:00'],
+    [4, 5, 'Phạm Văn Dũng', 5, 'Bà Nà Hills và Cầu Vàng rất ấn tượng. Hướng dẫn viên thuyết minh rất hay!', '2026-05-02 08:45:00'],
+    [2, 6, 'Hoàng Thị Én', 5, 'Du thuyền vịnh Hạ Long 5 sao phục vụ chu đáo, phòng ngủ sang trọng.', '2026-06-15 19:10:00'],
+    [8, 7, 'Vũ Văn Giang', 4, 'Nha Trang biển đẹp, VinWonders chơi cả ngày không chán, giá hợp lý.', '2026-07-22 14:00:00'],
+    [6, 8, 'Đặng Thị Hoa', 5, 'Săn mây Fansipan thành công, view đỉnh núi hùng vĩ, thời tiết mát lạnh.', '2026-08-10 18:00:00'],
+    [10, 9, 'Bùi Văn Hùng', 4, 'Tràng An chèo thuyền ngắm cảnh rất thanh bình, Hang Múa chụp ảnh siêu đẹp.', '2026-09-05 09:15:00'],
+    [9, 10, 'Nguyễn Mạnh Khôi', 5, 'Eo Gió Quy Nhơn hùng vĩ, hải sản tươi ngon và giá rất mềm!', '2026-09-28 15:40:00'],
+    [11, 11, 'Trần Lan Linh', 5, 'Mã Pí Lèng và hẻm Tu Sản đẹp như tranh vẽ, tour tổ chức rất chuyên nghiệp.', '2026-10-18 20:30:00'],
+    [1, 12, 'Đỗ Thị Mai', 3, 'Cảnh Đà Lạt đẹp nhưng đợt đi trúng ngày mưa nên chưa đi hết các điểm.', '2026-07-04 12:00:00'],
+    [4, 13, 'Phan Văn Tiến', 4, 'Đồ ăn Hội An rất hợp khẩu vị, buổi tối đi thuyền thả đèn hoa đăng rất lung linh.', '2026-10-25 17:50:00']
+  ];
+
+  for (const r of reviews) {
+    await run(
+      `INSERT INTO reviews (tour_id, user_id, author_name, rating, comment, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      r
+    );
+  }
+  console.log(`Inserted ${reviews.length} reviews.`);
+
+  // 5. NEW: Insert Transports (Flights, Trains, Coaches)
+  const transports = [
+    // Flights (Máy bay)
+    ['FLIGHT', 'Vietnam Airlines', 'VN-214', 'Hà Nội (HAN)', 'TP. Hồ Chí Minh (SGN)', '06:00', '08:15', '2h 15m', 2250000, 48, 'Phổ thông', 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=800&auto=format&fit=crop'],
+    ['FLIGHT', 'Vietjet Air', 'VJ-152', 'TP. Hồ Chí Minh (SGN)', 'Đà Nẵng (DAD)', '09:15', '10:35', '1h 20m', 1250000, 60, 'Tiết kiệm', 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800&auto=format&fit=crop'],
+    ['FLIGHT', 'Bamboo Airways', 'QH-302', 'Hà Nội (HAN)', 'Đà Lạt (DLI)', '11:30', '13:20', '1h 50m', 1850000, 32, 'Thương gia', 'https://images.unsplash.com/photo-1506015391300-4802dc74de2e?w=800&auto=format&fit=crop'],
+    ['FLIGHT', 'Vietnam Airlines', 'VN-1823', 'TP. Hồ Chí Minh (SGN)', 'Phú Quốc (PQC)', '07:45', '08:50', '1h 05m', 1450000, 52, 'Phổ thông', 'https://images.unsplash.com/photo-1517479149777-5f3b1511d5ad?w=800&auto=format&fit=crop'],
+    ['FLIGHT', 'Vietjet Air', 'VJ-771', 'Hà Nội (HAN)', 'Nha Trang (CXR)', '14:20', '16:15', '1h 55m', 1650000, 45, 'Phổ thông', 'https://images.unsplash.com/photo-1520437358207-323b43b50729?w=800&auto=format&fit=crop'],
+    ['FLIGHT', 'Vietnam Airlines', 'VN-240', 'TP. Hồ Chí Minh (SGN)', 'Hà Nội (HAN)', '17:00', '19:15', '2h 15m', 2450000, 20, 'Thương gia', 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=800&auto=format&fit=crop'],
+    ['FLIGHT', 'Bamboo Airways', 'QH-129', 'Đà Nẵng (DAD)', 'Phú Quốc (PQC)', '08:30', '10:15', '1h 45m', 1780000, 38, 'Phổ thông', 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800&auto=format&fit=crop'],
+    
+    // Trains (Tàu hỏa)
+    ['TRAIN', 'Đường Sắt Việt Nam', 'SE-1', 'Hà Nội (Ga Hà Nội)', 'Đà Nẵng (Ga Đà Nẵng)', '19:30', '11:45 (+1)', '16h 15m', 980000, 28, 'Khoang 4 Giường nằm', 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=800&auto=format&fit=crop'],
+    ['TRAIN', 'Đường Sắt Việt Nam', 'SNT2', 'TP. Hồ Chí Minh (Ga Sài Gòn)', 'Nha Trang (Ga Nha Trang)', '20:30', '05:30 (+1)', '9h 00m', 750000, 36, 'Khoang 4 Giường nằm VIP', 'https://images.unsplash.com/photo-1532105956626-9569c03602f6?w=800&auto=format&fit=crop'],
+    ['TRAIN', 'Đường Sắt Việt Nam', 'SE-3', 'Hà Nội (Ga Hà Nội)', 'Huế (Ga Huế)', '21:00', '10:30 (+1)', '13h 30m', 850000, 24, 'Giường mềm điều hòa', 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=800&auto=format&fit=crop'],
+    
+    // Coaches (Xe Limousine VIP)
+    ['COACH', 'Phương Trang FUTA Bus', 'PT-VIP24', 'TP. Hồ Chí Minh (Bến xe Miền Đông)', 'Đà Lạt (Bến xe Đà Lạt)', '23:00', '05:30 (+1)', '6h 30m', 420000, 22, 'Phòng nằm VIP 24 chỗ', 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800&auto=format&fit=crop'],
+    ['COACH', 'Sao Việt Limousine', 'SV-SAP01', 'Hà Nội (Văn phòng Mỹ Đình)', 'Sa Pa (Bến xe Sa Pa)', '06:30', '12:00', '5h 30m', 450000, 18, 'Cung điện di động VIP', 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?w=800&auto=format&fit=crop'],
+    ['COACH', 'Tràng An Limousine', 'TA-NB09', 'Hà Nội (Rạp xiếc Trung Ương)', 'Ninh Bình (Bến thuyền Tràng An)', '08:00', '09:30', '1h 30m', 250000, 9, 'Ghế thương gia 9 chỗ', 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800&auto=format&fit=crop'],
+    ['COACH', 'Cúc Tùng Limousine', 'CT-NT11', 'TP. Hồ Chí Minh (Quận 1)', 'Nha Trang (Đường 23/10)', '21:30', '05:30 (+1)', '8h 00m', 490000, 21, 'Cabin riêng tư Massage', 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?w=800&auto=format&fit=crop']
+  ];
+
+  for (const tr of transports) {
+    await run(
+      `INSERT INTO transports (type, operator, code, origin, destination, departure_time, arrival_time, duration, price, available_seats, cabin_class, image_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      tr
+    );
+  }
+  console.log(`Inserted ${transports.length} transport schedules (Flights, Trains, Coaches).`);
+
+  // 6. NEW: Insert Transport Bookings (For nguyenvana, tranthib, and others)
+  const transportBookings = [
+    [1, 2, 1, 'Nguyễn Văn A', '001200012345', '12A', '2026-03-10 08:30:00', 'CONFIRMED', 2250000, '4532-1234-5678-9012', 'Chọn chỗ ngồi cạnh cửa sổ'],
+    [2, 3, 2, 'Trần Thị B', '001200067890', '08B', '2026-04-15 11:20:00', 'CONFIRMED', 1250000, '5421-9876-5432-1098', 'Hành lý ký gửi 20kg'],
+    [3, 4, 3, 'Lê Thị Cúc', '001200099881', '03F', '2026-05-20 14:00:00', 'CONFIRMED', 1850000, '4111-2222-3333-1111', 'Suất ăn nhẹ'],
+    [4, 5, 8, 'Phạm Văn Dũng', '001200044556', 'K02-G04', '2026-06-12 16:45:00', 'CONFIRMED', 980000, '4111-2222-3333-2222', 'Giường tầng 1'],
+    [5, 6, 11, 'Hoàng Thị Én', '001200033221', 'P-06', '2026-07-08 19:10:00', 'CONFIRMED', 420000, '4111-2222-3333-3333', 'Đi chuyến đêm'],
+    [6, 7, 4, 'Vũ Văn Giang', '001200077889', '15C', '2026-08-18 09:15:00', 'CONFIRMED', 1450000, '4111-2222-3333-4444', null],
+    [7, 8, 12, 'Đặng Thị Hoa', '001200011223', 'VIP-02', '2026-09-02 07:30:00', 'CONFIRMED', 450000, '4111-2222-3333-5555', 'Đón tại Nhà Hát Lớn'],
+    [8, 2, 11, 'Nguyễn Văn A', '001200012345', 'P-12', '2026-09-25 15:40:00', 'CONFIRMED', 420000, '4532-1234-5678-9012', 'Chuyến đi nghỉ dưỡng Đà Lạt'],
+    [9, 9, 5, 'Bùi Văn Hùng', '001200055667', '21D', '2026-10-10 10:00:00', 'CONFIRMED', 1650000, '4111-2222-3333-6666', null],
+    [10, 10, 6, 'Nguyễn Mạnh Khôi', '001200099001', '01A', '2026-10-28 18:20:00', 'CONFIRMED', 2450000, '4111-2222-3333-7777', 'Vé thương gia']
+  ];
+
+  for (const tb of transportBookings) {
+    await run(
+      `INSERT INTO transport_bookings (id, user_id, transport_id, passenger_name, passenger_id_card, seat_number, booking_date, status, total_price, credit_card, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      tb
+    );
+  }
+  console.log(`Inserted ${transportBookings.length} transport bookings.`);
+
+  console.log('--- Database seeding completed successfully! ---');
+  db.close();
+};
+
+initDatabase().catch(err => {
+  console.error('Failed to seed database:', err);
+  process.exit(1);
+});

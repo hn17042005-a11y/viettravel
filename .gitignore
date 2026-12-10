@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+server/node_modules/
+client/node_modules/
+
+# Build outputs
+client/dist/
+
+# Environment variables
+.env
+server/.env
+client/.env
+
+# Local database & logs (seed.js will regenerate on Render)
+server/database/*.db
+server/database/*.db-journal
+*.log
+
+# Python cache
+__pycache__/
+*.pyc
+.venv/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db

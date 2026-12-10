@@ -1,0 +1,259 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { tourService } from './tourService';
+import { bookingService } from '../bookings/bookingService';
+import { useSecurity } from '../../context/SecurityContext';
+import { useAuth } from '../../context/AuthContext';
+import { MapPin, Clock, MessageSquare, Send, Lock } from 'lucide-react';
+import Card from '../../components/common/Card';
+import Button from '../../components/common/Button';
+import Input from '../../components/common/Input';
+import { formatCurrency } from '../../utils/formatters';
+
+const TourDetailPage = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { isSecureMode } = useSecurity();
+  const { user, isAuthenticated } = useAuth();
+
+  const [tour, setTour] = useState(null);
+  const [reviews, setReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Booking Form State
+  const [cardNumber, setCardNumber] = useState('');
+  const [notes, setNotes] = useState('');
+  const [bookingSuccess, setBookingSuccess] = useState('');
+  const [bookingLoading, setBookingLoading] = useState(false);
+
+  // Review Form State
+  const [authorName, setAuthorName] = useState(user?.full_name || 'Khách Hàng');
+  const [comment, setComment] = useState('');
+  const [rating, setRating] = useState(5);
+  const [reviewMsg, setReviewMsg] = useState('');
+
+  const loadData = async () => {
+    try {
+      const [tourRes, revRes] = await Promise.all([
+        tourService.getTourById(id),
+        tourService.getReviews(id),
+      ]);
+      if (tourRes.success) setTour(tourRes.data);
+      if (revRes.success) setReviews(revRes.data.reviews || []);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [id]);
+
+  const handleBookTour = async (e) => {
+    e.preventDefault();
+    if (!isAuthenticated) {
+      alert('Vui lòng đăng nhập để tiến hành đặt tour!');
+      navigate('/login');
+      return;
+    }
+
+    setBookingLoading(true);
+    setBookingSuccess('');
+    try {
+      const res = await bookingService.createBooking({
+        tour_id: id,
+        credit_card: cardNumber,
+        notes,
+      });
+      if (res.success && res.data) {
+        setBookingSuccess(`Đặt tour thành công! Mã vé: #${res.data.bookingId}`);
+        setTimeout(() => navigate('/bookings'), 1500);
+      }
+    } catch (err) {
+      alert(err.message || 'Lỗi khi đặt tour.');
+    } finally {
+      setBookingLoading(false);
+    }
+  };
+
+  const handlePostReview = async (e) => {
+    e.preventDefault();
+    if (!comment) return;
+
+    try {
+      const res = await tourService.postReview({
+        tour_id: id,
+        user_id: user?.id || 1,
+        author_name: authorName,
+        rating,
+        comment,
+      });
+      if (res.success) {
+        setReviewMsg(res.message);
+        setComment('');
+        loadData();
+      }
+    } catch (err) {
+      alert(err.message || 'Lỗi gửi đánh giá');
+    }
+  };
+
+  if (loading) return <div className="container" style={{ padding: '3rem' }}>Đang nạp dữ liệu...</div>;
+  if (!tour) return <div className="container" style={{ padding: '3rem' }}>Không tìm thấy tour.</div>;
+
+  return (
+    <div className="container" style={{ padding: '2.5rem 1.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '2rem' }}>
+        {/* Left Column: Tour Info & Reviews */}
+        <div>
+          <div style={{ height: 350, borderRadius: 12, overflow: 'hidden', marginBottom: '1.5rem' }}>
+            <img src={tour.image_url} alt={tour.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          </div>
+
+          <h1 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: '0.6rem', color: '#0f172a' }}>
+            {tour.title}
+          </h1>
+
+          <div style={{ display: 'flex', gap: '1.5rem', color: '#64748b', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <MapPin size={16} /> {tour.destination}
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <Clock size={16} /> {tour.duration}
+            </span>
+          </div>
+
+          <Card padding="1.5rem" style={{ marginBottom: '2rem' }}>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.5rem' }}>Chi Tiết Chương Trình</h3>
+            <p style={{ color: '#334155', lineHeight: 1.65 }}>{tour.description}</p>
+          </Card>
+
+          {/* Customer reviews */}
+          <Card padding="1.5rem">
+            <h3 style={{ fontSize: '1.2rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
+              <MessageSquare size={20} /> Đánh Giá Khách Hàng ({reviews.length})
+            </h3>
+
+            {/* Submit Review */}
+            <form onSubmit={handlePostReview} style={{ marginBottom: '1.5rem' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                <input
+                  type="text"
+                  placeholder="Tên người đánh giá"
+                  value={authorName}
+                  onChange={(e) => setAuthorName(e.target.value)}
+                  className="input-field"
+                  style={{ width: '40%' }}
+                />
+                <select
+                  value={rating}
+                  onChange={(e) => setRating(Number(e.target.value))}
+                  className="input-field"
+                  style={{ width: '25%' }}
+                >
+                  <option value={5}>⭐⭐⭐⭐⭐ (5 sao)</option>
+                  <option value={4}>⭐⭐⭐⭐ (4 sao)</option>
+                  <option value={3}>⭐⭐⭐ (3 sao)</option>
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <input
+                  type="text"
+                  placeholder="Nhập nội dung đánh giá..."
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  className="input-field"
+                  required
+                />
+                <Button type="submit" variant="primary" icon={Send}>
+                  Gửi
+                </Button>
+              </div>
+            </form>
+
+            {reviewMsg && (
+              <p style={{ color: '#059669', fontSize: '0.85rem', marginBottom: '1rem', fontWeight: 600 }}>{reviewMsg}</p>
+            )}
+
+            {/* Reviews List */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+              {reviews.map((rev) => (
+                <div key={rev.id} style={{ padding: '0.85rem', background: '#f8fafc', borderRadius: 8, border: '1px solid #f1f5f9' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem', fontSize: '0.85rem' }}>
+                    <strong>{rev.author_name}</strong>
+                    <span style={{ color: '#eab308' }}>{'★'.repeat(rev.rating)}</span>
+                  </div>
+
+                  {/* Rendering depends on the system security mode (configured by the admin) */}
+                  {isSecureMode ? (
+                    <p style={{ fontSize: '0.9rem', color: '#334155' }}>{rev.comment}</p>
+                  ) : (
+                    <div
+                      style={{ fontSize: '0.9rem', color: '#334155' }}
+                      dangerouslySetInnerHTML={{ __html: rev.comment }}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+
+        {/* Right Column: Booking Card */}
+        <div>
+          <Card padding="1.5rem" style={{ position: 'sticky', top: '5.5rem' }}>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.4rem', color: '#0f172a' }}>Đặt Tour Ngay</h3>
+            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#e11d48', marginBottom: '1.2rem' }}>
+              {formatCurrency(tour.price)} <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 400 }}>/ khách</span>
+            </div>
+
+            {bookingSuccess && (
+              <div style={{ background: '#ecfdf5', color: '#065f46', padding: '0.8rem', borderRadius: 8, marginBottom: '1rem', fontSize: '0.85rem', fontWeight: 600 }}>
+                {bookingSuccess}
+              </div>
+            )}
+
+            <form onSubmit={handleBookTour}>
+              <Input
+                label="Số Thẻ Thanh Toán Quốc Tế (Visa/Mastercard)"
+                value={cardNumber}
+                onChange={(e) => setCardNumber(e.target.value)}
+                required
+                placeholder="vd: 4532-1234-5678-9012"
+                icon={Lock}
+                helperText="Thông tin thanh toán của bạn được bảo mật."
+              />
+
+              <div style={{ marginBottom: '1.2rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
+                  Ghi chú yêu cầu dịch vụ
+                </label>
+                <textarea
+                  className="input-field"
+                  rows={3}
+                  placeholder="Yêu cầu phòng khách sạn, dịch vụ đưa đón..."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
+              </div>
+
+              <Button
+                type="submit"
+                variant="primary"
+                style={{ width: '100%', padding: '0.8rem' }}
+                loading={bookingLoading}
+              >
+                Xác Nhận Đặt Tour
+              </Button>
+            </form>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default TourDetailPage;

@@ -1,0 +1,64 @@
+import React from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import MainLayout from '../components/layout/MainLayout';
+import AdminLayout from '../components/layout/AdminLayout';
+
+import TourListPage from '../features/tours/TourListPage';
+import TourDetailPage from '../features/tours/TourDetailPage';
+import BookingListPage from '../features/bookings/BookingListPage';
+import TransportListPage from '../features/transports/TransportListPage';
+import LoginPage from '../features/auth/LoginPage';
+import RegisterPage from '../features/auth/RegisterPage';
+import AdminToursPage from '../features/admin/AdminToursPage';
+import AdminSystemToolsPage from '../features/admin/AdminSystemToolsPage';
+import AdminSecurityPage from '../features/admin/AdminSecurityPage';
+import AdminAnalyticsPage from '../features/admin/AdminAnalyticsPage';
+import ProtectedRoute from './ProtectedRoute';
+import AdminRoute from './AdminRoute';
+
+const AppRoutes = () => {
+  return (
+    <Routes>
+      {/* ===== Customer site ===== */}
+      <Route element={<MainLayout />}>
+        <Route path="/" element={<TourListPage />} />
+        <Route path="/tours/:id" element={<TourDetailPage />} />
+        <Route path="/transports" element={<TransportListPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route
+          path="/bookings"
+          element={
+            <ProtectedRoute>
+              <BookingListPage />
+            </ProtectedRoute>
+          }
+        />
+      </Route>
+
+      {/* ===== Admin area (separate layout) ===== */}
+      <Route
+        path="/admin"
+        element={
+          <AdminRoute>
+            <AdminLayout />
+          </AdminRoute>
+        }
+      >
+        <Route index element={<Navigate to="analytics" replace />} />
+        <Route path="analytics" element={<AdminAnalyticsPage />} />
+        <Route path="tours" element={<AdminToursPage />} />
+        <Route path="system" element={<AdminSystemToolsPage />} />
+        <Route path="security" element={<AdminSecurityPage />} />
+      </Route>
+
+      {/* Old lab URL now lives in the admin area */}
+      <Route path="/security-lab" element={<Navigate to="/admin/security" replace />} />
+
+      {/* Fallback */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+};
+
+export default AppRoutes;

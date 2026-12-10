@@ -1,0 +1,17 @@
+{
+  "name": "antoanweb-travel-security-project",
+  "version": "1.0.0",
+  "description": "Travel Management Platform with OWASP Top 10 Security Lab (ReactJS + NodeJS + SQLite)",
+  "scripts": {
+    "start": "concurrently -n \"SERVER,CLIENT,STREAMLIT\" -c \"blue,green,magenta\" \"npm run dev --prefix server\" \"npm run dev --prefix client\" \"streamlit run streamlit_app/app.py\"",
+    "dev": "concurrently -n \"SERVER,CLIENT\" -c \"blue,green\" \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "server": "npm run dev --prefix server",
+    "client": "npm run dev --prefix client",
+    "seed": "node server/src/config/seed.js",
+    "streamlit": "streamlit run streamlit_app/app.py",
+    "install:all": "npm install && cd server && npm install && cd ../client && npm install"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

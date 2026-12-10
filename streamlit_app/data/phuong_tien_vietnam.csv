@@ -1,0 +1,11 @@
+﻿booking_id,user_id,transport_id,passenger_name,passenger_id_card,seat_number,booking_date,status,total_price,transport_type,operator,trip_code,origin,destination,departure_time,arrival_time,duration,cabin_class,month,month_label,revenue_million,transport_name
+1,2,1,Nguyễn Văn A,001200012345,12A,2026-03-10 08:30:00,CONFIRMED,2250000,FLIGHT,Vietnam Airlines,VN-214,Hà Nội (HAN),TP. Hồ Chí Minh (SGN),06:00,08:15,2h 15m,Phổ thông,3,Tháng 03,2.25,Vé Máy Bay
+2,3,2,Trần Thị B,001200067890,08B,2026-04-15 11:20:00,CONFIRMED,1250000,FLIGHT,Vietjet Air,VJ-152,TP. Hồ Chí Minh (SGN),Đà Nẵng (DAD),09:15,10:35,1h 20m,Tiết kiệm,4,Tháng 04,1.25,Vé Máy Bay
+3,4,3,Lê Thị Cúc,001200099881,03F,2026-05-20 14:00:00,CONFIRMED,1850000,FLIGHT,Bamboo Airways,QH-302,Hà Nội (HAN),Đà Lạt (DLI),11:30,13:20,1h 50m,Thương gia,5,Tháng 05,1.85,Vé Máy Bay
+4,5,8,Phạm Văn Dũng,001200044556,K02-G04,2026-06-12 16:45:00,CONFIRMED,980000,TRAIN,Đường Sắt Việt Nam,SE-1,Hà Nội (Ga Hà Nội),Đà Nẵng (Ga Đà Nẵng),19:30,11:45 (+1),16h 15m,Khoang 4 Giường nằm,6,Tháng 06,0.98,Tàu Hỏa
+5,6,11,Hoàng Thị Én,001200033221,P-06,2026-07-08 19:10:00,CONFIRMED,420000,COACH,Phương Trang FUTA Bus,PT-VIP24,TP. Hồ Chí Minh (Bến xe Miền Đông),Đà Lạt (Bến xe Đà Lạt),23:00,05:30 (+1),6h 30m,Phòng nằm VIP 24 chỗ,7,Tháng 07,0.42,Xe Limousine
+6,7,4,Vũ Văn Giang,001200077889,15C,2026-08-18 09:15:00,CONFIRMED,1450000,FLIGHT,Vietnam Airlines,VN-1823,TP. Hồ Chí Minh (SGN),Phú Quốc (PQC),07:45,08:50,1h 05m,Phổ thông,8,Tháng 08,1.45,Vé Máy Bay
+7,8,12,Đặng Thị Hoa,001200011223,VIP-02,2026-09-02 07:30:00,CONFIRMED,450000,COACH,Sao Việt Limousine,SV-SAP01,Hà Nội (Văn phòng Mỹ Đình),Sa Pa (Bến xe Sa Pa),06:30,12:00,5h 30m,Cung điện di động VIP,9,Tháng 09,0.45,Xe Limousine
+8,2,11,Nguyễn Văn A,001200012345,P-12,2026-09-25 15:40:00,CONFIRMED,420000,COACH,Phương Trang FUTA Bus,PT-VIP24,TP. Hồ Chí Minh (Bến xe Miền Đông),Đà Lạt (Bến xe Đà Lạt),23:00,05:30 (+1),6h 30m,Phòng nằm VIP 24 chỗ,9,Tháng 09,0.42,Xe Limousine
+9,9,5,Bùi Văn Hùng,001200055667,21D,2026-10-10 10:00:00,CONFIRMED,1650000,FLIGHT,Vietjet Air,VJ-771,Hà Nội (HAN),Nha Trang (CXR),14:20,16:15,1h 55m,Phổ thông,10,Tháng 10,1.65,Vé Máy Bay
+10,10,6,Nguyễn Mạnh Khôi,001200099001,01A,2026-10-28 18:20:00,CONFIRMED,2450000,FLIGHT,Vietnam Airlines,VN-240,TP. Hồ Chí Minh (SGN),Hà Nội (HAN),17:00,19:15,2h 15m,Thương gia,10,Tháng 10,2.45,Vé Máy Bay
