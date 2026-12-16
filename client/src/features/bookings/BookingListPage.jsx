@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom';
 import { bookingService } from './bookingService';
 import { transportService } from '../transports/transportService';
 import { useAuth } from '../../context/AuthContext';
-import { Ticket, AlertCircle, Search, X, Map, Plane, Train, Bus } from 'lucide-react';
+import { Ticket, AlertCircle, Search, X, Map, Plane, Train, Bus, QrCode } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
+import QrPaymentModal from './QrPaymentModal';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
 const STATUS_LABELS = {
+  PENDING: 'Chờ thanh toán',
   CONFIRMED: 'Đã xác nhận',
   COMPLETED: 'Đã hoàn thành',
   CANCELLED: 'Đã hủy',
@@ -25,6 +27,7 @@ const BookingListPage = () => {
   const [invoice, setInvoice] = useState(null);
   const [lookupError, setLookupError] = useState('');
   const [actionMsg, setActionMsg] = useState('');
+  const [activeQrPayment, setActiveQrPayment] = useState(null);
 
   const loadMyBookings = async () => {
     if (!isAuthenticated) return;
@@ -71,6 +74,18 @@ const BookingListPage = () => {
   const handleLookup = (e) => {
     e.preventDefault();
     if (lookupId) showInvoice(lookupId);
+  };
+
+  const handleOpenQrPayment = async (bookingId) => {
+    setActionMsg('');
+    try {
+      const res = await bookingService.getPaymentInfo(bookingId);
+      if (res.success && res.data) {
+        setActiveQrPayment(res.data);
+      }
+    } catch (err) {
+      setActionMsg(`❌ ${err.message || 'Không thể tải thông tin mã QR.'}`);
+    }
   };
 
   const handleCancelBooking = async (bookingId) => {
@@ -249,6 +264,15 @@ const BookingListPage = () => {
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                    {b.status === 'PENDING' && (
+                      <Button
+                        variant="primary"
+                        onClick={() => handleOpenQrPayment(b.id)}
+                        style={{ padding: '0.45rem 0.9rem', fontSize: '0.85rem', background: '#059669' }}
+                      >
+                        <QrCode size={15} /> Thanh Toán QR
+                      </Button>
+                    )}
                     <Button
                       variant="primary"
                       onClick={() => { setLookupId(String(b.id)); showInvoice(b.id); }}
@@ -354,6 +378,20 @@ const BookingListPage = () => {
             </div>
           )}
         </div>
+      )}
+
+      {activeQrPayment && (
+        <QrPaymentModal
+          payment={activeQrPayment}
+          onClose={() => {
+            setActiveQrPayment(null);
+            loadMyBookings();
+          }}
+          onSuccess={() => {
+            setActionMsg(`✅ Thanh toán QR thành công! Vé #${activeQrPayment.bookingId} đã được SePay xác nhận.`);
+            loadMyBookings();
+          }}
+        />
       )}
     </div>
   );

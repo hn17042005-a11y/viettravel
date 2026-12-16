@@ -46,6 +46,10 @@ const initDatabase = async () => {
       status TEXT DEFAULT 'CONFIRMED',
       credit_card TEXT,
       notes TEXT,
+      payment_method TEXT DEFAULT 'CARD',
+      payment_code TEXT,
+      paid_amount INTEGER DEFAULT 0,
+      sepay_transaction_id TEXT,
       FOREIGN KEY (user_id) REFERENCES users(id),
       FOREIGN KEY (tour_id) REFERENCES tours(id)
     );

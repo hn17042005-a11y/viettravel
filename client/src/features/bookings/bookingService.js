@@ -14,6 +14,10 @@ export const bookingService = {
     return await axiosClient.get(ENDPOINTS.BOOKINGS.DETAIL(id));
   },
 
+  getPaymentInfo: async (id) => {
+    return await axiosClient.get(ENDPOINTS.BOOKINGS.PAYMENT_INFO(id));
+  },
+
   cancelBooking: async (id) => {
     return await axiosClient.post(ENDPOINTS.BOOKINGS.CANCEL(id), {});
   },

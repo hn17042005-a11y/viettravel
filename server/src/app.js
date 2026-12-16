@@ -16,8 +16,8 @@ const app = express();
 // 1. CORS Middleware (hỗ trợ cả Local Vite và Production Deploy)
 const allowedOrigins = [
   envConfig.cors.origin,
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
+  'http://localhost:5174',
+  'http://127.0.0.1:5174',
 ].filter(Boolean);
 
 app.use(cors({

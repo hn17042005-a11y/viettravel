@@ -13,6 +13,7 @@ export const ENDPOINTS = {
     BASE: '/bookings',
     MY_BOOKINGS: '/bookings/my-bookings',
     DETAIL: (id) => `/bookings/${id}`,
+    PAYMENT_INFO: (id) => `/bookings/${id}/payment-info`,
     CANCEL: (id) => `/bookings/${id}/cancel`,
   },
   REVIEWS: {

@@ -63,7 +63,7 @@ Tại thư mục gốc của đồ án, chỉ cần chạy một lệnh duy nh�
 ```bash
 npm run dev
 ```
-* **Frontend UI (ReactJS):** [http://localhost:5173](http://localhost:5173)
+* **Frontend UI (ReactJS):** [http://localhost:5174](http://localhost:5174)
 * **Backend API (NodeJS Express):** [http://localhost:5000/api/v1](http://localhost:5000/api/v1)
 
 ---

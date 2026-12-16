@@ -9,6 +9,7 @@ const systemRoutes = require('./system.routes');
 const adminRoutes = require('./admin.routes');
 const analyticsRoutes = require('./analytics.routes');
 const transportRoutes = require('./transport.routes');
+const paymentRoutes = require('./payment.routes');
 
 router.use('/auth', authRoutes);
 router.use('/tours', tourRoutes);
@@ -18,5 +19,6 @@ router.use('/system', systemRoutes);
 router.use('/admin', adminRoutes);
 router.use('/analytics', analyticsRoutes);
 router.use('/transports', transportRoutes);
+router.use('/payments', paymentRoutes);
 
 module.exports = router;

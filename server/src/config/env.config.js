@@ -9,10 +9,17 @@ const envConfig = {
     expiresIn: process.env.JWT_EXPIRES_IN || '2h',
   },
   cors: {
-    origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+    origin: process.env.CORS_ORIGIN || 'http://localhost:5174',
   },
   db: {
     path: process.env.DB_PATH || 'database/travel.db',
+  },
+  sepay: {
+    bankCode: process.env.SEPAY_BANK_CODE || 'MB',
+    accountNumber: process.env.SEPAY_ACCOUNT_NUMBER || '',
+    accountName: process.env.SEPAY_ACCOUNT_NAME || 'VIETTRAVEL ENTERPRISE',
+    webhookApiKey: process.env.SEPAY_WEBHOOK_API_KEY || '',
+    testAmount: Number(process.env.SEPAY_QR_TEST_AMOUNT || 0),
   }
 };
 

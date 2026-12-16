@@ -4,10 +4,11 @@ import { tourService } from './tourService';
 import { bookingService } from '../bookings/bookingService';
 import { useSecurity } from '../../context/SecurityContext';
 import { useAuth } from '../../context/AuthContext';
-import { MapPin, Clock, MessageSquare, Send, Lock } from 'lucide-react';
+import { MapPin, Clock, MessageSquare, Send, Lock, QrCode, CreditCard } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
+import QrPaymentModal from '../bookings/QrPaymentModal';
 import { formatCurrency } from '../../utils/formatters';
 
 const TourDetailPage = () => {
@@ -21,10 +22,12 @@ const TourDetailPage = () => {
   const [loading, setLoading] = useState(true);
 
   // Booking Form State
+  const [paymentMethod, setPaymentMethod] = useState('QR'); // 'QR' | 'CARD'
   const [cardNumber, setCardNumber] = useState('');
   const [notes, setNotes] = useState('');
   const [bookingSuccess, setBookingSuccess] = useState('');
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [qrPayment, setQrPayment] = useState(null);
 
   // Review Form State
   const [authorName, setAuthorName] = useState(user?.full_name || 'Khách Hàng');
@@ -64,12 +67,17 @@ const TourDetailPage = () => {
     try {
       const res = await bookingService.createBooking({
         tour_id: id,
-        credit_card: cardNumber,
+        payment_method: paymentMethod,
+        credit_card: paymentMethod === 'CARD' ? cardNumber : undefined,
         notes,
       });
       if (res.success && res.data) {
-        setBookingSuccess(`Đặt tour thành công! Mã vé: #${res.data.bookingId}`);
-        setTimeout(() => navigate('/bookings'), 1500);
+        if (paymentMethod === 'QR' && res.data.payment) {
+          setQrPayment(res.data.payment);
+        } else {
+          setBookingSuccess(`Đặt tour thành công! Mã vé: #${res.data.bookingId}`);
+          setTimeout(() => navigate('/bookings'), 1500);
+        }
       }
     } catch (err) {
       alert(err.message || 'Lỗi khi đặt tour.');
@@ -217,15 +225,81 @@ const TourDetailPage = () => {
             )}
 
             <form onSubmit={handleBookTour}>
-              <Input
-                label="Số Thẻ Thanh Toán Quốc Tế (Visa/Mastercard)"
-                value={cardNumber}
-                onChange={(e) => setCardNumber(e.target.value)}
-                required
-                placeholder="vd: 4532-1234-5678-9012"
-                icon={Lock}
-                helperText="Thông tin thanh toán của bạn được bảo mật."
-              />
+              {/* Payment Method Selector */}
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.45rem' }}>
+                  Phương thức thanh toán
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('QR')}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.4rem',
+                      padding: '0.6rem 0.5rem',
+                      borderRadius: 8,
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      border: paymentMethod === 'QR' ? '2px solid #2563eb' : '1px solid #cbd5e1',
+                      background: paymentMethod === 'QR' ? '#eff6ff' : '#ffffff',
+                      color: paymentMethod === 'QR' ? '#1d4ed8' : '#475569',
+                    }}
+                  >
+                    <QrCode size={16} /> Mã QR (SePay)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('CARD')}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.4rem',
+                      padding: '0.6rem 0.5rem',
+                      borderRadius: 8,
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      border: paymentMethod === 'CARD' ? '2px solid #2563eb' : '1px solid #cbd5e1',
+                      background: paymentMethod === 'CARD' ? '#eff6ff' : '#ffffff',
+                      color: paymentMethod === 'CARD' ? '#1d4ed8' : '#475569',
+                    }}
+                  >
+                    <CreditCard size={16} /> Thẻ Quốc Tế
+                  </button>
+                </div>
+              </div>
+
+              {paymentMethod === 'QR' ? (
+                <div
+                  style={{
+                    background: '#f0f9ff',
+                    border: '1px solid #bae6fd',
+                    borderRadius: 8,
+                    padding: '0.75rem',
+                    fontSize: '0.82rem',
+                    color: '#0369a1',
+                    marginBottom: '1rem',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  Sau khi bấm <strong>Đặt Tour & Hiện Mã QR</strong>, mã VietQR tự động sẽ hiển thị để bạn quét bằng app ngân hàng và xác nhận tự động qua SePay.
+                </div>
+              ) : (
+                <Input
+                  label="Số Thẻ Thanh Toán Quốc Tế (Visa/Mastercard)"
+                  value={cardNumber}
+                  onChange={(e) => setCardNumber(e.target.value)}
+                  required
+                  placeholder="vd: 4532-1234-5678-9012"
+                  icon={Lock}
+                  helperText="Thông tin thanh toán của bạn được bảo mật."
+                />
+              )}
 
               <div style={{ marginBottom: '1.2rem' }}>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
@@ -246,12 +320,26 @@ const TourDetailPage = () => {
                 style={{ width: '100%', padding: '0.8rem' }}
                 loading={bookingLoading}
               >
-                Xác Nhận Đặt Tour
+                {paymentMethod === 'QR' ? 'Đặt Tour & Hiện Mã QR' : 'Xác Nhận Đặt Tour'}
               </Button>
             </form>
           </Card>
         </div>
       </div>
+
+      {qrPayment && (
+        <QrPaymentModal
+          payment={qrPayment}
+          onClose={() => setQrPayment(null)}
+          onViewBookings={() => {
+            setQrPayment(null);
+            navigate('/bookings');
+          }}
+          onSuccess={() => {
+            setBookingSuccess(`Thanh toán QR thành công! Vé #${qrPayment.bookingId} đã được xác nhận.`);
+          }}
+        />
+      )}
     </div>
   );
 };

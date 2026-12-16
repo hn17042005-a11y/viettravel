@@ -5,19 +5,37 @@ const STATUS_CODES = require('../constants/statusCodes.constant');
 class BookingController {
   async create(req, res, next) {
     try {
-      const { tour_id, credit_card, notes } = req.body;
+      const { tour_id, payment_method, credit_card, notes } = req.body;
       const userId = req.user.id;
       const isSecureMode = req.isSecureMode;
 
       const result = await bookingService.createBooking({
         userId,
         tourId: tour_id,
+        paymentMethod: payment_method || 'CARD',
         creditCard: credit_card,
         notes,
         isSecureMode
       });
 
-      return ApiResponse.success(res, result, 'Đặt tour du lịch thành công', STATUS_CODES.CREATED);
+      const msg = result.status === 'PENDING'
+        ? 'Đã tạo đơn đặt tour. Vui lòng quét mã QR để hoàn tất thanh toán.'
+        : 'Đặt tour du lịch thành công';
+
+      return ApiResponse.success(res, result, msg, STATUS_CODES.CREATED);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async getPaymentInfo(req, res, next) {
+    try {
+      const result = await bookingService.getPaymentInfo({
+        bookingId: req.params.id,
+        currentUser: req.user,
+        isSecureMode: req.isSecureMode,
+      });
+      return ApiResponse.success(res, result);
     } catch (err) {
       next(err);
     }

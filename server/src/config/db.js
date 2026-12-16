@@ -13,6 +13,16 @@ const db = new sqlite3.Database(dbPath, (err) => {
     console.error('Error opening SQLite database:', err.message);
   } else {
     console.log(`Connected to SQLite database at: ${dbPath}`);
+    // Safe migration for SePay QR payment columns on existing local DBs
+    const extraCols = [
+      "ALTER TABLE bookings ADD COLUMN payment_method TEXT DEFAULT 'CARD'",
+      "ALTER TABLE bookings ADD COLUMN payment_code TEXT",
+      "ALTER TABLE bookings ADD COLUMN paid_amount INTEGER DEFAULT 0",
+      "ALTER TABLE bookings ADD COLUMN sepay_transaction_id TEXT",
+    ];
+    extraCols.forEach((sql) => {
+      db.run(sql, () => {}); // Ignore error if column already exists or table not seeded yet
+    });
   }
 });
 
