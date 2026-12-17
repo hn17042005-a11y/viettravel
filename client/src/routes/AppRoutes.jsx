@@ -7,6 +7,8 @@ import TourListPage from '../features/tours/TourListPage';
 import TourDetailPage from '../features/tours/TourDetailPage';
 import BookingListPage from '../features/bookings/BookingListPage';
 import TransportListPage from '../features/transports/TransportListPage';
+import RentalListPage from '../features/rentals/RentalListPage';
+import AdminRentalsPage from '../features/admin/AdminRentalsPage';
 import LoginPage from '../features/auth/LoginPage';
 import RegisterPage from '../features/auth/RegisterPage';
 import AdminToursPage from '../features/admin/AdminToursPage';
@@ -24,6 +26,7 @@ const AppRoutes = () => {
         <Route path="/" element={<TourListPage />} />
         <Route path="/tours/:id" element={<TourDetailPage />} />
         <Route path="/transports" element={<TransportListPage />} />
+        <Route path="/rentals" element={<RentalListPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route
@@ -48,6 +51,7 @@ const AppRoutes = () => {
         <Route index element={<Navigate to="analytics" replace />} />
         <Route path="analytics" element={<AdminAnalyticsPage />} />
         <Route path="tours" element={<AdminToursPage />} />
+        <Route path="rentals" element={<AdminRentalsPage />} />
         <Route path="system" element={<AdminSystemToolsPage />} />
         <Route path="security" element={<AdminSecurityPage />} />
       </Route>

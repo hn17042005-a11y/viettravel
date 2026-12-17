@@ -1,7 +1,7 @@
    import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Compass, User, LogOut, Lock, Briefcase, UserPlus, Map, Ticket, Headphones, Plane } from 'lucide-react';
+import { Compass, User, LogOut, Lock, Briefcase, UserPlus, Map, Ticket, Headphones, Plane, Bike } from 'lucide-react';
 import Badge from '../common/Badge';
 
 const Navbar = () => {
@@ -13,6 +13,7 @@ const Navbar = () => {
   const menu = [
     { to: '/', label: 'Tour Du Lịch', icon: Map },
     { to: '/transports', label: 'Vé Máy Bay & Xe', icon: Plane },
+    { to: '/rentals', label: 'Thuê Xe', icon: Bike },
     { to: '/bookings', label: 'Vé & Hóa Đơn', icon: Ticket },
     ...(isAdmin ? [{ to: '/admin', label: 'Trang Quản Trị', icon: Briefcase }] : []),
   ];
